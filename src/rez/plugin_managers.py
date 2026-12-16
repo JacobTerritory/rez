@@ -78,9 +78,14 @@ def extend_path(path, name):
 
     def append_if_valid(dir_) -> None:
         if os.path.isdir(dir_):
-            subdir = os.path.normcase(os.path.join(dir_, pname))
+            # Keep the folder's own case, so the path also works on
+            # case-sensitive drives, such as NFS mounts on Windows. The
+            # normalized (on Windows, lowercased) form is only used to check
+            # whether the folder is already in the path.
+            subdir = os.path.join(dir_, pname)
             initfile = os.path.join(subdir, init_py)
-            if subdir not in path and os.path.isfile(initfile):
+            normalized_path = [os.path.normcase(item) for item in path]
+            if os.path.normcase(subdir) not in normalized_path and os.path.isfile(initfile):
                 path.append(subdir)
 
         elif config.debug("plugins"):
