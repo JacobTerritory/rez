@@ -60,10 +60,14 @@ def which(cmd: str, mode=os.F_OK | os.X_OK, path: str | None = None, env=None) -
     # iterate over paths
     seen = set()
     for dir_ in path:
-        normdir = os.path.normcase(dir_)
-
         # On windows the system paths might contain %systemroot%
-        normdir = os.path.expandvars(normdir)
+        dir_ = os.path.expandvars(dir_)
+
+        # The normalized (on Windows, lowercased) folder is only used to skip
+        # folders already searched. Paths are built from the folder as given,
+        # so they also work on case-sensitive drives, such as NFS mounts on
+        # Windows, and the path returned keeps its original case.
+        normdir = os.path.normcase(dir_)
 
         if normdir in seen:
             continue
@@ -75,7 +79,7 @@ def which(cmd: str, mode=os.F_OK | os.X_OK, path: str | None = None, env=None) -
             # executable on windows without an extension. If it is, see if its
             # target's extension matches any of the expected path extensions.
             #
-            realfile = os.path.realpath(os.path.join(normdir, cmd)).lower()
+            realfile = os.path.realpath(os.path.join(dir_, cmd)).lower()
             if any(realfile.endswith(x) for x in pathext):
                 files = [cmd]
             else:
@@ -84,7 +88,7 @@ def which(cmd: str, mode=os.F_OK | os.X_OK, path: str | None = None, env=None) -
             files = [cmd]
 
         for thefile in files:
-            name = os.path.join(normdir, thefile)
+            name = os.path.join(dir_, thefile)
             if _access_check(name, mode):
                 return name
 
